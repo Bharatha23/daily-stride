@@ -62,7 +62,6 @@ export async function load() {
   }
 }
 
-let queue = Promise.resolve();
 async function persist(prev: Data, next: Data, all: boolean) {
   if (!db) return;
   const tx = db.transaction(['items', 'days', 'runs', 'goals', 'meta'], 'readwrite');
@@ -73,6 +72,8 @@ async function persist(prev: Data, next: Data, all: boolean) {
     for (const k of old.keys()) os.delete(k);
   }
   tx.objectStore('meta').put(next.settings, 'settings');
+  // commit at once: a reload or app close right after a change must not drop it
+  tx.commit();
   await tx.done;
   channel?.postMessage(1);
 }
@@ -89,7 +90,8 @@ export function update(fn: (s: Data) => Data, all = false) {
   }
   if (next.runs !== prev.runs) next = { ...next, goals: next.goals.map(g => { const when = goalReached(g, next.runs); return when ? { ...g, status: 'Achieved' as const, achieved: when } : g; }) };
   state = next; emit();
-  queue = queue.then(() => persist(prev, next, all)).catch(() => { status = { ready: true, error: 'The last change could not be saved. Free some storage space and export a backup.' }; emit(); });
+  // started synchronously; IndexedDB applies overlapping transactions in the order they were created
+  persist(prev, next, all).catch(() => { status = { ready: true, error: 'The last change could not be saved. Free some storage space and export a backup.' }; emit(); });
 }
 const scoringOf = ({ min, max, partial, success, wDaily, wHabit, wRun, successOn }: Settings) => ({ min, max, partial, success, wDaily, wHabit, wRun, successOn });
 

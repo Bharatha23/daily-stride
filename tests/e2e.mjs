@@ -151,6 +151,12 @@ try {
   check('records a run offline', await page.getByRole('heading', { name: '4 runs' }).isVisible());
   await ctx.setOffline(false);
 
+  // a change followed at once by a reload must not be lost
+  await go(page, 'home'); await go(page, 'run/add'); await page.getByLabel('Distance (km)').fill('1'); await page.getByLabel('Minutes').fill('9'); await btn(page, 'Save run').click();
+  await page.getByText('1 km in 9:00').waitFor(); await page.reload(); await go(page, 'home'); await go(page, 'run');
+  await page.getByRole('heading', { name: /runs/ }).waitFor();
+  check('run survives an immediate reload', await page.getByRole('heading', { name: '5 runs' }).isVisible());
+
   // delete all, then restore
   await go(page, 'settings'); await btn(page, 'Delete all my data').click(); await btn(page, 'Confirm delete all my data').click();
   await go(page, 'run'); check('data deleted', await page.getByRole('heading', { name: '0 runs' }).isVisible());
