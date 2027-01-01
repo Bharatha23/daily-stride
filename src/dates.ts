@@ -1,0 +1,13 @@
+export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const date = (s: string) => new Date(s + 'T12:00:00');
+export const add = (s: string, n: number) => { const d = date(s); d.setDate(d.getDate() + n); return iso(d); };
+export const between = (a: string, b: string) => Math.round((+date(b) - +date(a)) / 864e5);
+export const today = () => iso(new Date());
+export const weekday = (s: string) => date(s).getDay();
+export const monday = (s: string) => add(s, -((weekday(s) + 6) % 7));
+export const range = (a: string, b: string) => Array.from({ length: Math.max(0, between(a, b) + 1) }, (_, i) => add(a, i));
+export const monthDays = (ym: string) => { const first = ym + '-01', d = date(first); d.setMonth(d.getMonth() + 1); d.setDate(0); return range(first, iso(d)); };
+export const nice = (s: string) => date(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+export const dayName = (s: string) => date(s).toLocaleDateString('en-GB', { weekday: 'short' });
+export const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const ORDER = [1, 2, 3, 4, 5, 6, 0];
